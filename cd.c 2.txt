@@ -1,0 +1,36 @@
+#include <stdio.h>
+#include <libxml/HTMLparser.h>
+
+void parseHTML(const char *filename) {
+    htmlDocPtr doc = htmlReadFile(filename, NULL, HTML_PARSE_NOERROR | HTML_PARSE_NOWARNING);
+    if (doc == NULL) {
+        fprintf(stderr, "Could not parse HTML file: %s\n", filename);
+        return;
+    }
+
+    xmlNode *root = xmlDocGetRootElement(doc);
+    printf("Root element: %s\n", root->name);
+
+    // Traverse nodes (print link tags)
+    for (xmlNode *node = root; node; node = node->next) {
+        if (node->type == XML_ELEMENT_NODE && xmlStrcasecmp(node->name, (const xmlChar *)"a") == 0) {
+            xmlChar *href = xmlGetProp(node, (const xmlChar *)"href");
+            if (href) {
+                printf("Found link: %s\n", href);
+                xmlFree(href);
+            }
+        }
+        // Recursively check children
+        if (node->children)
+            parseHTML((const char *)node->children);
+    }
+
+    xmlFreeDoc(doc);
+    xmlCleanupParser();
+}
+
+int main() {
+    const char *filename = "sample.html";
+    parseHTML(filename);
+    return 0;
+}
